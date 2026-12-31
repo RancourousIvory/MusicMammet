@@ -29,6 +29,10 @@ public sealed class Planner
 {
     public IReadOnlyList<PlannedCraft> Crafts { get; }
     public IReadOnlyList<MaterialNeed> Materials { get; }
+    /// <summary>The same for every roll you haven't learned, whether or not you hold its copy (planned crafts included).</summary>
+    public IReadOnlyList<MaterialNeed> EveryRoll { get; }
+    /// <summary>Every roll from a faded copy you haven't learned.</summary>
+    public IReadOnlyList<Roll> Unlearned { get; }
     public IReadOnlyList<BlockedCraft> Blocked { get; }
     /// <summary>
     /// Copies held that no planned craft uses and no waiting multi-copy roll needs: safe to sell.
@@ -93,13 +97,18 @@ public sealed class Planner
         Blocked = blocked;
         Kept = kept.Select(kv => (kv.Key, kv.Value)).ToList();
         Spare = have.Where(kv => kv.Value > 0).Select(kv => (kv.Key, kv.Value)).ToList();
-        Materials = crafts
-            .SelectMany(c => c.Roll.Craft.Materials)
+        Unlearned = unlearned;
+        Materials = Totals(crafts.Select(c => c.Roll), held);
+        EveryRoll = Totals(unlearned, held);
+    }
+
+    private static List<MaterialNeed> Totals(IEnumerable<Roll> rolls, Func<uint, int> held) =>
+        rolls
+            .SelectMany(r => r.Craft.Materials)
             .Where(m => m.Kind is MaterialKind.BlankRoll or MaterialKind.Ink or MaterialKind.Other)
             .GroupBy(m => m.ItemId)
             .Select(g => new MaterialNeed(g.First(), g.Sum(m => m.Amount), held(g.Key)))
             .OrderBy(m => m.Material.Kind)
             .ThenBy(m => m.Material.Name, StringComparer.Ordinal)
             .ToList();
-    }
 }

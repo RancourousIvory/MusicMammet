@@ -78,6 +78,20 @@ var p5 = new Planner(index, id => h4.GetValueOrDefault(id), r => r.Song == "Thun
 Check(p5.Blocked.Count == 1 && p5.Spare.Count == 0 && p5.Kept.Sum(k => k.Count) == 2,
       $"plan 5: copies for a waiting Answers are kept (kept {string.Join(", ", p5.Kept)}; spare {string.Join(", ", p5.Spare)})");
 
+// Every roll: all of them count with no copies held, and learned ones drop out. The held-copy totals stay separate.
+var allRolls = every.DistinctBy(r => r.ItemId).ToList();
+var p6 = new Planner(index, _ => 0, _ => false);
+Check(p6.Materials.Count == 0 && p6.Unlearned.Count == allRolls.Count
+      && p6.EveryRoll.Where(m => m.Material.Kind == MaterialKind.Ink).Sum(m => m.Need) == allRolls.Count
+      && p6.EveryRoll.Where(m => m.Material.Kind == MaterialKind.BlankRoll).Sum(m => m.Need) == allRolls.Count,
+      $"no copies: {allRolls.Count} rolls take {string.Join(", ", p6.EveryRoll.Select(m => $"{m.Need} {m.Material.Name}"))}");
+var p7 = new Planner(index, id => holding.GetValueOrDefault(id), r => r.Song == "Revenge of the Horde");
+Check(p7.EveryRoll.Single(m => m.Material.ItemId == aurum).Need == p6.EveryRoll.Single(m => m.Material.ItemId == aurum).Need - 1
+      && p7.EveryRoll.Single(m => m.Material.ItemId == blank3).Have == 1 && p7.Materials.Single(m => m.Material.ItemId == blank3).Need == 1,
+      "learning Horde takes one Aurum Regis ink off the total");
+var rollRecipes = gd.GetExcelSheet<Recipe>()!.Where(r => r.ItemResult.RowId != 0 && r.ItemResult.IsValid && RollIndex.IsRoll(r.ItemResult.Value)).Select(r => r.ItemResult.RowId).Distinct().ToHashSet();
+Check(rollRecipes.SetEquals(allRolls.Select(r => r.ItemId)), $"every roll with a recipe ({rollRecipes.Count}) is counted");
+
 // Settings from before the rename (made-up retainers).
 var oldNames = new Dictionary<ulong, string>();
 OldSettings.Read("""

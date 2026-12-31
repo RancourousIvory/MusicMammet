@@ -24,6 +24,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     [PluginService] internal static IChatGui Chat { get; private set; } = null!;
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
+    [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
     private const string Command = "/musicmammet";
@@ -44,6 +45,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private readonly WindowSystem windows = new("MusicMammet");
     private readonly MainWindow mainWindow;
+    private readonly NeedsShare needs;
 
     public Plugin()
     {
@@ -54,6 +56,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         TooltipHook = new Tooltip(this);
         mainWindow = new MainWindow(this);
+        needs = new NeedsShare(this);
         windows.AddWindow(mainWindow);
         PluginInterface.UiBuilder.Draw += windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi += OpenWindow;
@@ -79,6 +82,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         ClientState.Logout -= OnLogout;
         windows.RemoveAllWindows();
         TooltipHook.Dispose();
+        needs.Dispose();
     }
 
     private void OpenWindow() => mainWindow.IsOpen = true;
@@ -86,12 +90,14 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void OnLogin()
     {
         Stock.Clear();
+        needs.Reset();
         mainWindow.OnLogin();
     }
 
     private void OnLogout(int type, int code)
     {
         Stock.Clear();
+        needs.Reset();
         mainWindow.OnLogout();
     }
 

@@ -99,6 +99,11 @@ public sealed class MainWindow : ThemedWindow
             DrawShopping();
             ImGui.EndTabItem();
         }
+        if (ImGui.BeginTabItem("Inks for every roll"))
+        {
+            DrawEveryRoll();
+            ImGui.EndTabItem();
+        }
         if (ImGui.BeginTabItem("All faded copies"))
         {
             DrawAll();
@@ -107,7 +112,8 @@ public sealed class MainWindow : ThemedWindow
         ImGui.EndTabBar();
     }
 
-    private void DrawShopping()
+    /// <summary>The Rescan button and what was counted; false when there's no plan to draw.</summary>
+    private bool DrawScan()
     {
         if (ImGui.Button("Rescan"))
             Scan();
@@ -115,9 +121,77 @@ public sealed class MainWindow : ThemedWindow
         if (plan == null)
         {
             ImGui.TextColored(Grey, scanAt == null ? "Log in to scan." : "Scanning in a few seconds.");
-            return;
+            return false;
         }
         ImGui.TextColored(Grey, $"{scanSource} ({scannedAt:t})");
+        return true;
+    }
+
+    /// <summary>Each ink and blank roll for every roll still to learn, next to what the copies you hold take now.</summary>
+    private void DrawEveryRoll()
+    {
+        if (!DrawScan() || plan == null)
+            return;
+        var total = plugin.Index.ByCopy.Values.SelectMany(l => l).DistinctBy(r => r.ItemId).Count();
+        ImGui.Spacing();
+        if (plan.Unlearned.Count == 0)
+        {
+            ImGui.TextColored(Green, $"You've learned all {total} rolls that faded copies make.");
+            return;
+        }
+        ImGui.TextWrapped($"You've learned {total - plan.Unlearned.Count} of the {total} rolls that faded copies make. This is what the other {plan.Unlearned.Count} take, " +
+                          "including the ones you don't have a copy for yet. Crystals aren't counted. Hover a name for its rolls.");
+        DrawEveryRollTable("Ink", MaterialKind.Ink);
+        DrawEveryRollTable("Blank roll", MaterialKind.BlankRoll);
+        DrawEveryRollTable("Other", MaterialKind.Other);
+    }
+
+    private void DrawEveryRollTable(string title, MaterialKind kind)
+    {
+        if (plan == null || plan.EveryRoll.All(m => m.Material.Kind != kind))
+            return;
+        ImGui.Spacing();
+        if (!ImGui.BeginTable($"every{kind}", 6, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV))
+            return;
+        ImGui.TableSetupColumn(title);
+        ImGui.TableSetupColumn("Copies held", ImGuiTableColumnFlags.WidthFixed, 80);
+        ImGui.TableSetupColumn("Every roll", ImGuiTableColumnFlags.WidthFixed, 70);
+        ImGui.TableSetupColumn("Have", ImGuiTableColumnFlags.WidthFixed, 45);
+        ImGui.TableSetupColumn("Short", ImGuiTableColumnFlags.WidthFixed, 45);
+        ImGui.TableSetupColumn("Where you have it / how to get it");
+        ImGui.TableHeadersRow();
+        foreach (var m in plan.EveryRoll)
+        {
+            if (m.Material.Kind != kind)
+                continue;
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted(m.Material.Name);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(string.Join("\n", plan.Unlearned.Where(r => r.Craft.Materials.Any(x => x.ItemId == m.Material.ItemId))
+                    .Select(r => r.Song).OrderBy(s => s, StringComparer.Ordinal)));
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted((plan.Materials.FirstOrDefault(x => x.Material.ItemId == m.Material.ItemId)?.Need ?? 0).ToString());
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted(m.Need.ToString());
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted(m.Have.ToString());
+            ImGui.TableNextColumn();
+            ImGui.TextColored(m.ToBuy > 0 ? Red : Green, m.ToBuy.ToString());
+            ImGui.TableNextColumn();
+            var where = Where(m.Material.ItemId);
+            if (m.ToBuy > 0)
+                ImGui.TextWrapped(where.Length > 0 ? $"{where}; {Plugin.HowToGet(m.Material)}" : Plugin.HowToGet(m.Material));
+            else
+                ImGui.TextColored(Green, where);
+        }
+        ImGui.EndTable();
+    }
+
+    private void DrawShopping()
+    {
+        if (!DrawScan() || plan == null)
+            return;
 
         if (plan.Held.Count == 0)
         {

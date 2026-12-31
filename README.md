@@ -48,7 +48,11 @@ plans the first alphabetically, and a second copy plans the other. Crystals aren
 The list is counted when the window opens; press **Rescan** after moving items. It clears on logout, so it never shows
 another character's copies.
 
-`/musicmammet` (or the old `/fadedcopy`, or the plugin's Open / Settings buttons) opens the window; the second tab lists every faded copy and roll with its status;
+**Inks for every roll** (second tab): each ink and blank roll for every roll from a faded copy you haven't learned, whether or
+not you hold the copy. "Copies held" is what the first tab plans, "Every roll" is the whole collection, and "Short" is
+"Every roll" minus what you have. Hover a name for the songs that take it.
+
+`/musicmammet` (or the old `/fadedcopy`, or the plugin's Open / Settings buttons) opens the window; the last tab lists every faded copy and roll with its status;
 `/musicmammet inv` prints the status of the copies in your inventory and saddlebags to chat.
 
 ## How it works
@@ -65,6 +69,20 @@ another character's copies.
 - **Tooltip** (`Tooltip.cs`): `PreRequestedUpdate` on the `ItemDetail` addon appends to the description field.
   The string array and field numbers aren't hard-coded: the first time a faded copy is hovered, the plugin searches the
   string arrays for that item's name and description, logs where it found them, and shows them at the top of the **All faded copies** tab.
+
+## For other plugins
+
+[Leve Mammet](https://github.com/RancourousIvory/LeveMammet) (0.1.0.12 or later) asks Music Mammet what your rolls need and keeps those inks, and the
+materials to craft them, out of its leves. Any plugin can ask over Dalamud IPC:
+
+| Call | Answer |
+|---|---|
+| `MusicMammet.ApiVersion` | `int`, 1 |
+| `MusicMammet.NeededForHeldCopies` | `Dictionary<uint, int>`: item id and amount for the rolls the copies you hold can make |
+| `MusicMammet.NeededForEveryRoll` | The same for every roll from a faded copy you haven't learned |
+
+Amounts are what the recipes take, before subtracting what you hold. Both answer null until your copies are counted, a few
+seconds after the first question; ask again later. They're counted again once a minute while some plugin keeps asking.
 
 ## Language support
 
@@ -98,7 +116,7 @@ After a rebuild, disable and re-enable the plugin (or turn on auto-reload in the
 
 First add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) saying what changed for players. They see it in Dalamud's plugin installer, and a release without one fails.
 
-Push a version tag such as `v0.5.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
+Push a version tag such as `v0.6.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
 
 ## Testing
 
