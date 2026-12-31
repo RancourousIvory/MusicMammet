@@ -2,6 +2,12 @@
 
 What changed in each version, newest first.
 
+## 0.8.0.0
+
+- New button, "Make Allagan Tools list": makes a craft list in Allagan Tools that tracks the faded copies, blank rolls, inks and materials you still need, counting your bags and retainers as you gather.
+- On the "Inks for every roll" tab it covers every roll you haven't learned. On the "Shopping list" tab it covers only the rolls your copies can make now.
+- Rolls you already hold are left out. This needs the Allagan Tools plugin.
+
 ## 0.7.0.0
 
 - New tab, "Rolls to buy": every orchestrion roll you haven't learned, what it costs on the market board, and the total for buying them all.

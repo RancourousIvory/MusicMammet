@@ -64,6 +64,12 @@ the data center and world at the top (Aether and Siren to start with). Click a c
 not you hold the copy. "Copies held" is what the first tab plans, "Every roll" is the whole collection, and "Short" is
 "Every roll" minus what you have. Hover a name for the songs that take it.
 
+**Make Allagan Tools list** (button on the Shopping list and Inks for every roll tabs): makes a craft list in Allagan Tools with
+one of each roll: the ones your copies can make now, or every roll from a faded copy you haven't learned. Rolls you
+already hold are left out. Allagan Tools works out the copies, blank rolls, inks and their materials, and counts your bags and
+retainers as you gather. Find it in Allagan Tools' Crafts window. Clicking again makes no copy while the same rolls are left. If they've
+changed another way (you bought one, say), it makes a new list with a number after the name; delete the old one there.
+
 `/musicmammet` (or the old `/fadedcopy`, or the plugin's Open / Settings buttons) opens the window; the last tab lists every faded copy and roll with its status;
 `/musicmammet inv` prints the status of the copies in your inventory and saddlebags to chat.
 
@@ -130,7 +136,7 @@ After a rebuild, disable and re-enable the plugin (or turn on auto-reload in the
 
 First add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) saying what changed for players. They see it in Dalamud's plugin installer, and a release without one fails.
 
-Push a version tag such as `v0.7.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
+Push a version tag such as `v0.8.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
 
 ## Testing
 

@@ -141,6 +141,25 @@ if (args.Contains("--prices"))
         Console.WriteLine($"  {r.Roll.Song}: {r.Cheapest!.Cheapest}");
 }
 
+// Allagan Tools craft lists, against a stand-in that numbers repeated names and drops unknown items like the real one.
+const string listName = "Music Mammet: every roll";
+var at = new FakeAllagan();
+at.Add("Music Mammet: every rollX", new() { [1] = 1 });
+var s1 = AllaganLists.Send(at, p6.Unlearned, listName);
+Check(s1.Ok && at.All.Count == 2 && at.All.Values.Last().Items.Count == allRolls.Count && at.All.Values.Last().Items.Values.All(n => n == 1), s1.Message);
+var s2 = AllaganLists.Send(at, p6.Unlearned, listName);
+Check(s2.Ok && at.All.Count == 2, $"second click makes no copy: {s2.Message}");
+at.All.Values.Last().Items[hr[0].ItemId] = 0; // crafted since
+var s3 = AllaganLists.Send(at, p7.Unlearned, listName);
+Check(s3.Ok && at.All.Count == 2, $"still the same list after crafting one: {s3.Message}");
+var s4 = AllaganLists.Send(at, p7.Unlearned.Skip(1), listName);
+Check(s4.Ok && at.All.Values.Last() is { Name: listName + " 2" } && AllaganLists.Send(at, p7.Unlearned.Skip(1), listName).Ok && at.All.Count == 3, $"a roll learned another way: {s4.Message}");
+Check(AllaganLists.Send(at, [], listName).Ok && at.All.Count == 3, "nothing to craft makes no list");
+var s5 = AllaganLists.Send(new FakeAllagan { Unknown = hr[0].ItemId }, p6.Unlearned, listName);
+var s6 = AllaganLists.Send(new FakeAllagan { Up = false }, p6.Unlearned, listName);
+var s7 = AllaganLists.Send(new FakeAllagan { Loaded = false }, p6.Unlearned, listName);
+Check(!s5.Ok && !s6.Ok && !s7.Ok, $"problems are reported: {s5.Message} | {s6.Message} | {s7.Message}");
+
 // Settings from before the rename (made-up retainers).
 var oldNames = new Dictionary<ulong, string>();
 OldSettings.Read("""
@@ -156,3 +175,22 @@ foreach (var (id, rolls) in index.ByCopy.Where(kv => kv.Value.Count > 1 || kv.Va
     Console.WriteLine($"  {items.GetRow(id).Name.ExtractText()}: {string.Join(" | ", rolls.Select(r => $"{r.Song} [orch {r.OrchestrionId}, {r.CopiesNeeded} copies]"))}");
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
+
+sealed class FakeAllagan : IAllaganCraftLists
+{
+    public bool Up = true, Loaded = true;
+    public uint Unknown;
+    public readonly Dictionary<string, (string Name, Dictionary<uint, uint> Items)> All = new();
+    public bool Ready() => Loaded ? Up : throw new InvalidOperationException("not registered");
+    public Dictionary<string, string> Lists() => All.ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+    public Dictionary<uint, uint> Items(string key) => new(All[key].Items);
+    public string Add(string name, Dictionary<uint, uint> items)
+    {
+        var (fixedName, n) = (name, 1);
+        while (All.Values.Any(l => l.Name == fixedName))
+            fixedName = $"{name} {++n}";
+        var key = Guid.NewGuid().ToString("N");
+        All[key] = (fixedName, items.Where(i => i.Key != Unknown).ToDictionary());
+        return key;
+    }
+}

@@ -21,6 +21,9 @@ public sealed class MainWindow : ThemedWindow, IDisposable
     private readonly (uint Id, string Name)[] copies;
     private readonly Dictionary<uint, string> copyNames;
     private readonly MissingTab missing;
+    private readonly AllaganCraftIpc allagan = new();
+    /// <summary>What the last "Allagan Tools list" button did, by list name.</summary>
+    private readonly Dictionary<string, AllaganLists.Result> listResults = new();
     private bool onlyNotLearned;
     private string filter = "";
 
@@ -60,6 +63,7 @@ public sealed class MainWindow : ThemedWindow, IDisposable
         plan = null;
         holdings.Clear();
         missing.Reset();
+        listResults.Clear();
         scanAt = null;
     }
 
@@ -139,6 +143,28 @@ public sealed class MainWindow : ThemedWindow, IDisposable
         return true;
     }
 
+    /// <summary>A button that makes an Allagan Tools craft list of these rolls, minus the ones you already hold.</summary>
+    private void DrawListButton(string name, IEnumerable<Roll> rolls)
+    {
+        if (ImGui.Button("Make Allagan Tools list"))
+        {
+            var result = AllaganLists.Send(allagan, rolls.Where(r => plugin.Stock.Get(r.ItemId).Total == 0), name);
+            Plugin.Log.Information($"Music Mammet: {result.Message}");
+            listResults[name] = result;
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Makes a craft list of these rolls in Allagan Tools. It shows the copies, blank rolls, inks and\n" +
+                             "materials you still need, and keeps count of your bags and retainers as you gather.\n" +
+                             "Rolls you already hold are left out.");
+        if (listResults.TryGetValue(name, out var last))
+        {
+            ImGui.SameLine();
+            ImGui.PushStyleColor(ImGuiCol.Text, last.Ok ? Green : Amber);
+            ImGui.TextWrapped(last.Message);
+            ImGui.PopStyleColor();
+        }
+    }
+
     /// <summary>Each ink and blank roll for every roll still to learn, next to what the copies you hold take now.</summary>
     private void DrawEveryRoll()
     {
@@ -153,6 +179,7 @@ public sealed class MainWindow : ThemedWindow, IDisposable
         }
         ImGui.TextWrapped($"You've learned {total - plan.Unlearned.Count} of the {total} rolls that faded copies make. This is what the other {plan.Unlearned.Count} take, " +
                           "including the ones you don't have a copy for yet. Crystals aren't counted. Hover a name for its rolls.");
+        DrawListButton("Music Mammet: every roll", plan.Unlearned);
         DrawEveryRollTable("Ink", MaterialKind.Ink);
         DrawEveryRollTable("Blank roll", MaterialKind.BlankRoll);
         DrawEveryRollTable("Other", MaterialKind.Other);
@@ -222,6 +249,7 @@ public sealed class MainWindow : ThemedWindow, IDisposable
             var toBuy = plan.Materials.Sum(m => m.ToBuy);
             if (toBuy == 0)
                 ImGui.TextColored(Green, "You already have everything (crystals not counted).");
+            DrawListButton("Music Mammet: rolls from your copies", plan.Crafts.Select(c => c.Roll));
         }
 
         if (plan.Materials.Count > 0 && ImGui.BeginTable("mats", 5, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV))
