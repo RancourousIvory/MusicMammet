@@ -20,6 +20,9 @@ public sealed class MainWindow : ThemedWindow, IDisposable
     private readonly Plugin plugin;
     private readonly (uint Id, string Name)[] copies;
     private readonly Dictionary<uint, string> copyNames;
+    private readonly Market market = new();
+    private readonly HeldRolls heldRolls;
+    private readonly VendorTab vendors;
     private readonly MissingTab missing;
     private readonly AllaganCraftIpc allagan = new();
     /// <summary>What the last "Allagan Tools list" button did, by list name.</summary>
@@ -40,7 +43,9 @@ public sealed class MainWindow : ThemedWindow, IDisposable
     public MainWindow(Plugin plugin) : base("Music Mammet###MusicMammetMain")
     {
         this.plugin = plugin;
-        missing = new MissingTab(plugin);
+        heldRolls = new HeldRolls(plugin);
+        vendors = new VendorTab(plugin, market, heldRolls);
+        missing = new MissingTab(plugin, market, heldRolls, vendors);
         var items = Plugin.DataManager.GetExcelSheet<Item>();
         copies = plugin.Index.ByCopy.Keys.Select(id => (id, items.GetRow(id).Name.ExtractText())).OrderBy(c => c.Item2).ToArray();
         copyNames = copies.ToDictionary(c => c.Id, c => c.Name);
@@ -49,7 +54,7 @@ public sealed class MainWindow : ThemedWindow, IDisposable
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    public void Dispose() => missing.Dispose();
+    public void Dispose() => market.Dispose();
 
     public override void OnOpen()
     {
@@ -62,7 +67,9 @@ public sealed class MainWindow : ThemedWindow, IDisposable
     {
         plan = null;
         holdings.Clear();
+        heldRolls.Reset();
         missing.Reset();
+        vendors.Reset();
         listResults.Clear();
         scanAt = null;
     }
@@ -80,7 +87,7 @@ public sealed class MainWindow : ThemedWindow, IDisposable
             return;
         }
         plugin.Stock.Clear();
-        missing.Recount();
+        heldRolls.Recount();
         plan = new Planner(plugin.Index, id => (holdings[id] = plugin.Stock.Get(id)).Total, Plugin.IsLearned);
         scannedAt = DateTime.Now;
         scanSource = plugin.Stock.Problem.Length > 0
@@ -113,6 +120,12 @@ public sealed class MainWindow : ThemedWindow, IDisposable
         {
             if (DrawScan() && plan != null)
                 missing.Draw(plan);
+            ImGui.EndTabItem();
+        }
+        if (ImGui.BeginTabItem("Roll vendors"))
+        {
+            if (DrawScan() && plan != null)
+                vendors.Draw();
             ImGui.EndTabItem();
         }
         if (ImGui.BeginTabItem("Inks for every roll"))

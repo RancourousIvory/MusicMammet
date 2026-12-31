@@ -4,12 +4,15 @@ using System.Globalization;
 using System.Linq;
 using Dalamud.Game.Command;
 using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using Lumina.Data.Files;
 using Lumina.Excel.Sheets;
 
 namespace MusicMammet;
@@ -204,6 +207,38 @@ public sealed unsafe class Plugin : IDalamudPlugin
         var ui = UIState.Instance();
         return ui != null && ui->PlayerState.IsOrchestrionRollUnlocked(orchestrionId);
     }
+
+    /// <summary>Slow (reads the zones' layout files): run it in the background.</summary>
+    public List<Vendor> FindVendors()
+    {
+        try
+        {
+            var vendors = RollVendors.Build(DataManager.Excel, Index.AllRolls,
+                path => DataManager.FileExists(path) ? DataManager.GetFile<LgbFile>(path) : null,
+                (world, scale, offset) => MapUtil.ConvertWorldCoordXZToMapCoord(world, scale, offset));
+            Log.Information($"Music Mammet: {vendors.Count} vendors sell orchestrion rolls for gil");
+            return vendors;
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Music Mammet: could not look up the roll vendors");
+            throw;
+        }
+    }
+
+    /// <summary>Whether a seasonal event (Festival row) is running.</summary>
+    public static bool EventOn(ushort festival)
+    {
+        var game = GameMain.Instance();
+        if (game == null)
+            return false;
+        foreach (var f in game->ActiveFestivals)
+            if (f.Id == festival)
+                return true;
+        return false;
+    }
+
+    public static void ShowOnMap(Vendor v) => GameGui.OpenMapWithMapLink(new MapLinkPayload(v.Territory, v.Map, v.X, v.Y));
 
     private void OnCommand(string command, string arguments)
     {

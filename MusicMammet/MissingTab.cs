@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
@@ -9,21 +8,15 @@ using RancourousIvory.Theme;
 namespace MusicMammet;
 
 /// <summary>The "Rolls to buy" tab: every roll not learned yet, what it costs on the market board, and the total.</summary>
-public sealed class MissingTab : IDisposable
+public sealed class MissingTab
 {
-    private const double FrameBudgetMs = 1.0;
     private static readonly TimeSpan OldListing = TimeSpan.FromDays(3);
 
     private readonly Plugin plugin;
-    private readonly Market market = new();
+    private readonly Market market;
+    private readonly HeldRolls heldRolls;
+    private readonly VendorTab vendors;
     private readonly SortedDictionary<string, List<string>> worlds;
-
-    // Which unlearned rolls you hold. Allagan Tools walks every inventory for each count and there are hundreds of
-    // rolls, so they're counted a few per frame; the last finished count stays in use meanwhile.
-    private readonly Queue<uint> toCount = new();
-    private Dictionary<uint, Holding> counting = new();
-    private Dictionary<uint, Holding>? held;
-    private bool countDue = true;
 
     private MissingRolls? list;
     private List<MissingRoll> shown = new();
@@ -31,33 +24,27 @@ public sealed class MissingTab : IDisposable
     private List<uint> sellable = new();
     private DateTime? oldestPrice;
     private DateTime listAt;
-    private int listVersion = -1;
+    private int listVersion = -1, heldVersion = -1;
     private bool shownDirty = true;
     private string filter = "";
     private bool onlyForSale;
     private int sortColumn = 1;
     private bool sortDown;
 
-    public MissingTab(Plugin plugin)
+    public MissingTab(Plugin plugin, Market market, HeldRolls heldRolls, VendorTab vendors)
     {
         this.plugin = plugin;
+        this.market = market;
+        this.heldRolls = heldRolls;
+        this.vendors = vendors;
         worlds = Worlds.Build(Plugin.DataManager.Excel);
     }
 
-    public void Dispose() => market.Dispose();
-
-    /// <summary>Counts again the next time the tab is drawn.</summary>
-    public void Recount() => countDue = true;
-
-    /// <summary>Another character's rolls and bags mustn't be shown for this one. Prices stay: they're nobody's.</summary>
+    /// <summary>Another character's rolls mustn't be shown for this one. Prices stay: they're nobody's.</summary>
     public void Reset()
     {
-        toCount.Clear();
-        counting = new Dictionary<uint, Holding>();
-        held = null;
         list = null;
         shown = new List<MissingRoll>();
-        countDue = true;
     }
 
     private string[] Places => [plugin.Config.DataCenter, plugin.Config.HomeWorld];
@@ -65,7 +52,7 @@ public sealed class MissingTab : IDisposable
     /// <param name="plan">What your faded copies can make.</param>
     public void Draw(Planner plan)
     {
-        Count();
+        heldRolls.Update();
         Rebuild(plan);
         if (list == null)
             return;
@@ -109,9 +96,9 @@ public sealed class MissingTab : IDisposable
             (RollState.ForSale, "for sale"), (RollState.NoListings, "with no listings"), (RollState.NotSellable, "that can't be sold on the market board"),
             (RollState.NoPriceYet, "without a price yet"), (RollState.Held, "you already hold"),
         }.Select(s => (N: list.Rolls.Count(r => r.State == s.Item1), s.Item2)).Where(s => s.N > 0).Select(s => $"{s.N} {s.Item2}")) + ".");
-        if (held == null)
+        if (heldRolls.Held == null)
         {
-            ImGui.TextColored(MammetTheme.Muted, $"Checking which ones you already hold ({toCount.Count} left)...");
+            ImGui.TextColored(MammetTheme.Muted, $"Checking which ones you already hold ({heldRolls.Left} left)...");
             return;
         }
         DrawTotal($"Cheapest on {config.DataCenter}", list.DataCenterTotal);
@@ -222,11 +209,17 @@ public sealed class MissingTab : IDisposable
             DrawPrice(r.Home, r.State == RollState.Held, showWorld: false);
         ImGui.TableNextColumn();
         if (r.State == RollState.Held)
-            ImGui.TextColored(MammetTheme.Good, $"You have it: {Plugin.Where(held![r.Roll.ItemId])}");
+            ImGui.TextColored(MammetTheme.Good, $"You have it: {Plugin.Where(heldRolls.Held![r.Roll.ItemId])}");
         else if (r.CanCraft)
             ImGui.TextColored(MammetTheme.Good, "Your faded copy makes it");
         else if (r.Roll.VendorPrice > 0)
-            ImGui.TextColored(MammetTheme.Info, $"An NPC sells it for {Gil(r.Roll.VendorPrice)} gil");
+        {
+            var seller = vendors.Vendors?.Where(v => v.Rolls.Contains(r.Roll.ItemId)).OrderBy(v => v.Seasonal).FirstOrDefault();
+            if (seller is { Seasonal: true })
+                ImGui.TextColored(MammetTheme.Muted, $"An NPC sold it for {Gil(r.Roll.VendorPrice)} gil during {seller.Event}");
+            else
+                ImGui.TextColored(MammetTheme.Info, $"An NPC sells it for {Gil(r.Roll.VendorPrice)} gil");
+        }
     }
 
     private static void DrawPrice(RollPrice? price, bool dim, bool showWorld)
@@ -268,50 +261,19 @@ public sealed class MissingTab : IDisposable
             .ToList();
     }
 
-    /// <summary>Counts for up to a millisecond this frame.</summary>
-    private void Count()
-    {
-        if (countDue)
-        {
-            countDue = false;
-            toCount.Clear();
-            counting = new Dictionary<uint, Holding>();
-            foreach (var roll in plugin.Index.AllRolls)
-                if (!Plugin.IsLearned(roll.OrchestrionId))
-                    toCount.Enqueue(roll.ItemId);
-            if (toCount.Count == 0)
-                held = counting;
-        }
-        if (toCount.Count == 0)
-            return;
-        var start = Stopwatch.GetTimestamp();
-        do
-        {
-            var id = toCount.Dequeue();
-            var holding = plugin.Stock.Get(id);
-            if (holding.Total > 0)
-                counting[id] = holding;
-        }
-        while (toCount.Count > 0 && Stopwatch.GetElapsedTime(start).TotalMilliseconds < FrameBudgetMs);
-        if (toCount.Count == 0)
-        {
-            held = counting;
-            listVersion = -1;
-        }
-    }
-
     /// <summary>Once a second, so a roll you just learned drops out, or at once when a price or a count changed.</summary>
     private void Rebuild(Planner plan)
     {
         var now = DateTime.UtcNow;
         var version = market.Version;
-        if (list != null && version == listVersion && now - listAt < TimeSpan.FromSeconds(1))
+        if (list != null && version == listVersion && heldRolls.Version == heldVersion && now - listAt < TimeSpan.FromSeconds(1))
             return;
         listVersion = version;
+        heldVersion = heldRolls.Version;
         listAt = now;
         var crafts = plan.Crafts.Select(c => c.Roll.ItemId).ToHashSet();
         var config = plugin.Config;
-        list = new MissingRolls(plugin.Index.AllRolls, r => Plugin.IsLearned(r.OrchestrionId), id => held?.ContainsKey(id) == true, crafts.Contains,
+        list = new MissingRolls(plugin.Index.AllRolls, r => Plugin.IsLearned(r.OrchestrionId), id => heldRolls.Held?.ContainsKey(id) == true, crafts.Contains,
             id => market.Get(config.DataCenter, id), id => market.Get(config.HomeWorld, id));
         shownDirty = true;
         sellable = list.Rolls.Where(r => r.Roll.Sellable).Select(r => r.Roll.ItemId).ToList();

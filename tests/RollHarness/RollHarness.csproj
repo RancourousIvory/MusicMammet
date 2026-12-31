@@ -11,6 +11,7 @@
     <Compile Include="..\..\MusicMammet\Planner.cs" />
     <Compile Include="..\..\MusicMammet\OldSettings.cs" />
     <Compile Include="..\..\MusicMammet\AllaganLists.cs" />
+    <Compile Include="..\..\MusicMammet\RollVendors.cs" />
     <Compile Include="..\..\MusicMammet\Market.cs" />
     <Compile Include="..\..\MusicMammet\MissingRolls.cs" />
     <Compile Include="..\..\MusicMammet\Worlds.cs" />

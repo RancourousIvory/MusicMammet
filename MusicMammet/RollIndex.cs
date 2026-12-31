@@ -144,11 +144,15 @@ public sealed class RollIndex
     /// Gil shops some NPC opens: directly (ENpcData), through a menu (TopicSelect), a pre-handler (PreHandler) or a
     /// talk script (CustomTalk). A copy of the walk in Leve Mammet's VendorIndex; port fixes between the two.
     /// </summary>
-    public static HashSet<uint> NpcGilShops(ExcelModule excel)
+    public static HashSet<uint> NpcGilShops(ExcelModule excel) => NpcShops(excel).Values.SelectMany(s => s).ToHashSet();
+
+    /// <summary>The gil shops each NPC opens (ENpcBase row → GilShop rows).</summary>
+    public static Dictionary<uint, HashSet<uint>> NpcShops(ExcelModule excel)
     {
         var topics = excel.GetSheet<TopicSelect>();
         var pre = excel.GetSheet<PreHandler>();
         var talk = excel.GetSheet<CustomTalk>();
+        var byNpc = new Dictionary<uint, HashSet<uint>>();
         var opened = new HashSet<uint>();
         void Walk(uint data, int depth)
         {
@@ -164,9 +168,15 @@ public sealed class RollIndex
                     if (s.ScriptArg is >= GilShopFirst and <= GilShopLast) opened.Add(s.ScriptArg);
         }
         foreach (var npc in excel.GetSheet<ENpcBase>())
+        {
             foreach (var d in npc.ENpcData)
                 if (d.RowId != 0) Walk(d.RowId, 0);
-        return opened;
+            if (opened.Count == 0)
+                continue;
+            byNpc[npc.RowId] = opened;
+            opened = new HashSet<uint>();
+        }
+        return byNpc;
     }
 
     public static bool IsRoll(Item item) =>

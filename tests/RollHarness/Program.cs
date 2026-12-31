@@ -160,6 +160,28 @@ var s6 = AllaganLists.Send(new FakeAllagan { Up = false }, p6.Unlearned, listNam
 var s7 = AllaganLists.Send(new FakeAllagan { Loaded = false }, p6.Unlearned, listName);
 Check(!s5.Ok && !s6.Ok && !s7.Ok, $"problems are reported: {s5.Message} | {s6.Message} | {s7.Message}");
 
+// Who sells rolls for gil, and the route. The map coordinate formula is a stand-in for Dalamud's.
+var clock = System.Diagnostics.Stopwatch.StartNew();
+var vendors = RollVendors.Build(gd.Excel, index.AllRolls, p => gd.FileExists(p) ? gd.GetFile<Lumina.Data.Files.LgbFile>(p) : null,
+    (w, scale, offset) => 0.02f * offset + 2048f / scale + 0.02f * w + 1f);
+Console.WriteLine($"  {vendors.Count} vendors in {clock.ElapsedMilliseconds} ms");
+foreach (var v in vendors)
+    Console.WriteLine($"  {v.Name}, {v.Place} [{v.Region}] ({v.X:0.0}, {v.Y:0.0}): {v.Rolls.Count} rolls{(v.Seasonal ? $", {v.Event} [{string.Join(",", v.Festivals)}]" : "")}");
+var priced = index.AllRolls.Where(r => r.VendorPrice > 0).ToList();
+Check(priced.All(r => vendors.Any(v => v.Rolls.Contains(r.ItemId))) && vendors.All(v => v.Map != 0), $"each of the {priced.Count} rolls sold for gil has a vendor, and every vendor a place");
+Check(vendors.Where(v => v.Name is "Syznthota" or "Roarich" or "Frine" or "Housing merchant").All(v => !v.Seasonal)
+      && vendors.Where(v => v.Name is "Rising vendor" or "Starlight supplier" or "House Valentione maid").All(v => v.Seasonal && v.Festivals.Count > 0 && v.Event != "a seasonal event"), "event vendors are told apart");
+var r1 = new VendorRoute(vendors, index.AllRolls, _ => false);
+foreach (var s in r1.Stops)
+    Console.WriteLine($"  {s.Vendor.Name}, {s.Vendor.Place}: {s.Buy.Count} rolls, {s.Gil} gil; also {string.Join(", ", s.Elsewhere.Select(v => v.Place))}");
+Check(r1.Stops.SelectMany(s => s.Buy).Select(r => r.ItemId).Concat(r1.EventOnly.Select(e => e.Roll.ItemId)).Order().SequenceEqual(priced.Select(r => r.ItemId).Order())
+      && r1.Gil == priced.Except(r1.EventOnly.Select(e => e.Roll)).Sum(r => (long)r.VendorPrice), $"every roll is on the route once: {r1.Rolls} rolls, {r1.Gil} gil; event only: {string.Join(", ", r1.EventOnly.Select(e => $"{e.Roll.Song} ({e.Vendor.Event})"))}");
+Check(r1.Stops.All(s => !s.Vendor.Seasonal), "no absent event vendor is a stop");
+var kiss = r1.EventOnly.Single(e => e.Roll.Song == "The Kiss");
+var r2 = new VendorRoute(vendors, index.AllRolls, f => kiss.Vendor.Festivals.Contains(f));
+Check(r2.Stops.Any(s => s.Vendor.Seasonal && s.Buy.Contains(kiss.Roll)) && r2.EventOnly.Count == r1.EventOnly.Count - 1, "its event brings a vendor onto the route");
+Check(new VendorRoute(vendors, [], _ => true) is { Rolls: 0, Gil: 0, Stops.Count: 0 }, "nothing missing, no stops");
+
 // Settings from before the rename (made-up retainers).
 var oldNames = new Dictionary<ulong, string>();
 OldSettings.Read("""

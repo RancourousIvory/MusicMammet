@@ -2,6 +2,13 @@
 
 What changed in each version, newest first.
 
+## 0.9.0.0
+
+- New tab, "Roll vendors": which NPCs to visit for the rolls you're missing, where they stand (with a button to show them on the map), what to buy from each, and the total in gil.
+- Each roll is listed once, in as few stops as possible. Other vendors with the same rolls are named too.
+- Rolls you already hold are left out. A note says when a roll is cheaper on the market board.
+- Rolls only sold during a seasonal event are listed separately and aren't in the total, unless that event is on. The note on "Rolls to buy" now says so too.
+
 ## 0.8.0.0
 
 - New button, "Make Allagan Tools list": makes a craft list in Allagan Tools that tracks the faded copies, blank rolls, inks and materials you still need, counting your bags and retainers as you gather.
