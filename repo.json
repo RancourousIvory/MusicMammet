@@ -3,8 +3,8 @@
     "Author": "RancourousIvory",
     "Name": "Music Mammet",
     "InternalName": "MusicMammet",
-    "AssemblyVersion": "0.5.0.0",
-    "Description": "Adds a line to every faded copy's tooltip saying whether you've already learned the orchestrion roll it makes. Copies that can make more than one roll list each one. Below that it shows the recipe and where your materials are.\n\n/musicmammet opens a shopping list: which unlearned rolls your copies can make, the blank rolls and inks that takes, and which copies are spare.\n\nSaddlebag and retainer counts need the Allagan Tools plugin; without it only your bags (and the saddlebag once opened) are counted. English game clients only for now. Previously called Faded Copy Check.",
+    "AssemblyVersion": "0.6.0.0",
+    "Description": "Adds a line to every faded copy's tooltip saying whether you've already learned the orchestrion roll it makes. Copies that can make more than one roll list each one. Below that it shows the recipe and where your materials are.\n\n/musicmammet opens a shopping list: which unlearned rolls your copies can make, the blank rolls and inks that takes, and which copies are spare. A second tab totals the inks and blank rolls for every roll you haven't learned. Leve Mammet can set those materials aside so its plan doesn't use them up.\n\nSaddlebag and retainer counts need the Allagan Tools plugin; without it only your bags (and the saddlebag once opened) are counted. English game clients only for now. Previously called Faded Copy Check.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/RancourousIvory/MusicMammet",
     "Tags": [
@@ -21,12 +21,12 @@
     "LoadPriority": 0,
     "Punchline": "Know if you already have the song before you craft the roll.",
     "AcceptsFeedback": true,
-    "Changelog": "- Faded Copy Check is now called Music Mammet.\n- Dalamud treats the new name as a new plugin. If you had Faded Copy Check, uninstall it so its tooltip lines don't show twice.\n- Your settings and remembered retainer names come over the first time Music Mammet starts.\n- New command: /musicmammet. /fadedcopy still works.",
-    "DownloadLinkInstall": "https://github.com/RancourousIvory/MusicMammet/releases/download/v0.5.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/RancourousIvory/MusicMammet/releases/download/v0.5.0.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/RancourousIvory/MusicMammet/releases/download/v0.5.0.0/latest.zip",
+    "Changelog": "- New tab, \"Inks for every roll\": how many of each ink and blank roll you need for every roll you haven't learned, even without the faded copy. What the copies you hold take is shown next to it.\n- Music Mammet now tells Leve Mammet which inks and blank rolls you need, so its leves don't use them up. This needs Leve Mammet 0.1.0.12 or later.",
+    "DownloadLinkInstall": "https://github.com/RancourousIvory/MusicMammet/releases/download/v0.6.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/RancourousIvory/MusicMammet/releases/download/v0.6.0.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/RancourousIvory/MusicMammet/releases/download/v0.6.0.0/latest.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798747591
+    "LastUpdate": 1798748035
   }
 ]
