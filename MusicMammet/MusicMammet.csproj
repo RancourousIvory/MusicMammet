@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.0.0</Version>
+    <Version>0.7.0.0</Version>
     <Description>Adds "Already Learned" / "Not Learned" to faded copy tooltips for the orchestrion roll they make, with a shopping list for the ones you're missing.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

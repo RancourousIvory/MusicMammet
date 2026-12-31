@@ -10,6 +10,9 @@
     <Compile Include="..\..\MusicMammet\RollIndex.cs" />
     <Compile Include="..\..\MusicMammet\Planner.cs" />
     <Compile Include="..\..\MusicMammet\OldSettings.cs" />
+    <Compile Include="..\..\MusicMammet\Market.cs" />
+    <Compile Include="..\..\MusicMammet\MissingRolls.cs" />
+    <Compile Include="..\..\MusicMammet\Worlds.cs" />
     <Reference Include="Lumina"><HintPath>$(DalamudLibPath)Lumina.dll</HintPath></Reference>
     <Reference Include="Lumina.Excel"><HintPath>$(DalamudLibPath)Lumina.Excel.dll</HintPath></Reference>
   </ItemGroup>

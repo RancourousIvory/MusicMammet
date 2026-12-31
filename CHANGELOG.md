@@ -2,6 +2,13 @@
 
 What changed in each version, newest first.
 
+## 0.7.0.0
+
+- New tab, "Rolls to buy": every orchestrion roll you haven't learned, what it costs on the market board, and the total for buying them all.
+- It shows the cheapest listing on your data center and the price on your own world. It starts on Aether and Siren; pick yours at the top of the tab.
+- Rolls that can't be sold, or that nobody is selling, say so and aren't in the total. Rolls you already hold are marked so you don't buy them twice.
+- Prices come from Universalis and are fetched only while the tab is open.
+
 ## 0.6.0.0
 
 - New tab, "Inks for every roll": how many of each ink and blank roll you need for every roll you haven't learned, even without the faded copy. What the copies you hold take is shown next to it.

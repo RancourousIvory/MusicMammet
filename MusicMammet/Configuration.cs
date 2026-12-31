@@ -19,6 +19,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Retainer names by retainer id, remembered from the last time the game listed them.</summary>
     public Dictionary<ulong, string> RetainerNames { get; set; } = new();
 
+    /// <summary>Where the "Rolls to buy" tab looks for the cheapest price...</summary>
+    public string DataCenter { get; set; } = "Aether";
+
+    /// <summary>...and the world whose own price is shown beside it.</summary>
+    public string HomeWorld { get; set; } = "Siren";
+
     public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
 
     /// <summary>

@@ -48,7 +48,19 @@ plans the first alphabetically, and a second copy plans the other. Crystals aren
 The list is counted when the window opens; press **Rescan** after moving items. It clears on logout, so it never shows
 another character's copies.
 
-**Inks for every roll** (second tab): each ink and blank roll for every roll from a faded copy you haven't learned, whether or
+**Rolls to buy** (second tab): every orchestrion roll in the game you haven't learned, not only the ones faded copies make,
+with its market board price and what buying them all costs. "Cheapest" is the cheapest listing on your data center and the
+world it's on; "Your world" is the price on your own world. Each has its own total, with the market's tax beside it. Pick
+the data center and world at the top (Aether and Siren to start with). Click a column to sort by it.
+
+- A roll that can't be sold on the market board, or that nobody is selling, says so and isn't in the total.
+- A roll you already hold says where it is and isn't in the total: use it instead of buying another.
+- The note also says when a faded copy you hold makes the roll, or when an NPC sells it for gil. Those stay in the total if they're for sale.
+- Prices come from [Universalis](https://universalis.app), which players' uploads keep up to date. Hover a price for when it was last
+  seen; a **?** marks one last seen over 3 days ago. They're fetched only while this tab is open, at most once an hour
+  unless you press **Update prices**. Only item numbers and the data center or world name are sent.
+
+**Inks for every roll** (third tab): each ink and blank roll for every roll from a faded copy you haven't learned, whether or
 not you hold the copy. "Copies held" is what the first tab plans, "Every roll" is the whole collection, and "Short" is
 "Every roll" minus what you have. Hover a name for the songs that take it.
 
@@ -66,6 +78,8 @@ not you hold the copy. "Copies held" is what the first tab plans, "Every roll" i
 - **Recipe and materials** (`RollIndex.cs`, `Stock.cs`): recipe level, stars and master book from the Recipe sheet;
   vendor price when a GilShopItem sells it; counts via Allagan Tools IPC `GetItemCountsByCharacter` (categories
   1 bags, 2+3 saddlebags, 4 retainer bags) and `GetCharactersOwnedByActive` for which ids are your retainers.
+- **Rolls to buy** (`MissingRolls.cs`, `Market.cs`): a roll is any item with the orchestrion-unlock action, and can be sold when it has
+  a market board category. A listing can't be split, so the cheapest one is the lowest price for the whole listing.
 - **Tooltip** (`Tooltip.cs`): `PreRequestedUpdate` on the `ItemDetail` addon appends to the description field.
   The string array and field numbers aren't hard-coded: the first time a faded copy is hovered, the plugin searches the
   string arrays for that item's name and description, logs where it found them, and shows them at the top of the **All faded copies** tab.
@@ -116,14 +130,15 @@ After a rebuild, disable and re-enable the plugin (or turn on auto-reload in the
 
 First add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) saying what changed for players. They see it in Dalamud's plugin installer, and a release without one fails.
 
-Push a version tag such as `v0.6.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
+Push a version tag such as `v0.7.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
 
 ## Testing
 
 `dotnet run` in `tests\RollHarness` builds the index from the installed game data and checks it: exactly the 75
 "Faded Copy of" items are found, every one maps to a roll with an Orchestrion id, Revenge of the Horde → its own roll,
 Jade Stoa → two rolls, Horde's recipe (ALC 60, Master Alchemist IV, Blank Grade 3, vendor Aurum Regis ink), Answers
-takes three copies, every recipe has one blank roll and one ink. All checks passed on 2026-12-09.
+takes three copies, every recipe has one blank roll and one ink, every song has one roll, and the prices and totals
+are right on made-up listings. `dotnet run -- --prices` also fetches real prices from Universalis.
 
 ## License
 

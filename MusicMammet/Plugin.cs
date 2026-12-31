@@ -81,6 +81,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         ClientState.Login -= OnLogin;
         ClientState.Logout -= OnLogout;
         windows.RemoveAllWindows();
+        mainWindow.Dispose();
         TooltipHook.Dispose();
         needs.Dispose();
     }
@@ -196,10 +197,12 @@ public sealed unsafe class Plugin : IDalamudPlugin
          .AddUiForegroundOff();
     }
 
-    public static bool IsLearned(Roll roll)
+    public static bool IsLearned(Roll roll) => IsLearned(roll.OrchestrionId);
+
+    public static bool IsLearned(uint orchestrionId)
     {
         var ui = UIState.Instance();
-        return ui != null && ui->PlayerState.IsOrchestrionRollUnlocked(roll.OrchestrionId);
+        return ui != null && ui->PlayerState.IsOrchestrionRollUnlocked(orchestrionId);
     }
 
     private void OnCommand(string command, string arguments)

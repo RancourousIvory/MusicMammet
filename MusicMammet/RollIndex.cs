@@ -13,6 +13,11 @@ namespace MusicMammet;
 /// <param name="Craft">The recipe that makes it.</param>
 public sealed record Roll(uint ItemId, uint OrchestrionId, string Song, int CopiesNeeded, Craft Craft);
 
+/// <summary>Any orchestrion roll in the game, whether or not a faded copy makes it.</summary>
+/// <param name="Sellable">It can be put on the market board.</param>
+/// <param name="VendorPrice">Gil price at an NPC vendor, 0 if no gil shop sells it.</param>
+public sealed record SongRoll(uint ItemId, uint OrchestrionId, string Song, bool Sellable, uint VendorPrice);
+
 /// <summary>A roll recipe: who crafts it, at what level, from what.</summary>
 /// <param name="JobId">ClassJob row of the crafter (always Alchemist today).</param>
 /// <param name="Job">The crafter's abbreviation, e.g. ALC.</param>
@@ -51,11 +56,28 @@ public sealed class RollIndex
 
     public IReadOnlyDictionary<uint, List<Roll>> ByCopy => byCopy;
 
+    /// <summary>Every orchestrion roll item, one per song.</summary>
+    public IReadOnlyList<SongRoll> AllRolls { get; }
+
     public RollIndex(ExcelModule excel)
     {
         var recipes = excel.GetSheet<Recipe>();
         var orchestrion = excel.GetSheet<Orchestrion>();
         var classJobs = excel.GetSheet<ClassJob>();
+
+        // An item has a vendor price only when a gil shop that some NPC opens sells it (same rule as Leve Mammet's
+        // VendorIndex.Prices): a few gil shops are opened by no NPC, and nobody can buy from them.
+        var opened = NpcGilShops(excel);
+        var vendorItems = new HashSet<uint>();
+        foreach (var shop in excel.GetSubrowSheet<GilShopItem>())
+            if (opened.Contains(shop.RowId))
+                foreach (var entry in shop)
+                    vendorItems.Add(entry.Item.RowId);
+
+        string Song(Item roll) => orchestrion.TryGetRow(roll.AdditionalData.RowId, out var o) ? o.Name.ExtractText() : roll.Name.ExtractText();
+        AllRolls = excel.GetSheet<Item>().Where(IsRoll)
+            .Select(i => new SongRoll(i.RowId, i.AdditionalData.RowId, Song(i), i.ItemSearchCategory.RowId != 0, vendorItems.Contains(i.RowId) ? i.PriceMid : 0))
+            .ToList();
 
         var rollRecipes = recipes
             .Where(r => r.ItemResult.RowId != 0 && r.ItemResult.IsValid && IsRoll(r.ItemResult.Value))
@@ -73,14 +95,6 @@ public sealed class RollIndex
                 uses[ing.RowId] = uses.GetValueOrDefault(ing.RowId) + 1;
         bool IsCopy(Item ing, Item result) => Candidate(ing, result) && uses[ing.RowId] <= MaxRecipesPerCopy;
 
-        // An item has a vendor price only when a gil shop that some NPC opens sells it (same rule as Leve Mammet's
-        // VendorIndex.Prices): a few gil shops are opened by no NPC, and nobody can buy from them.
-        var opened = NpcGilShops(excel);
-        var vendorItems = new HashSet<uint>();
-        foreach (var shop in excel.GetSubrowSheet<GilShopItem>())
-            if (opened.Contains(shop.RowId))
-                foreach (var entry in shop)
-                    vendorItems.Add(entry.Item.RowId);
         var madeBy = new Dictionary<uint, string>();
         foreach (var r in recipes)
             if (r.ItemResult.RowId != 0 && !madeBy.ContainsKey(r.ItemResult.RowId) && r.RecipeLevelTable.IsValid)
@@ -106,7 +120,7 @@ public sealed class RollIndex
                                   r.SecretRecipeBook.RowId, book, materials);
 
             var orchId = result.AdditionalData.RowId;
-            var song = orchestrion.HasRow(orchId) ? orchestrion.GetRow(orchId).Name.ExtractText() : result.Name.ExtractText();
+            var song = Song(result);
             foreach (var copy in copies)
             {
                 if (!byCopy.TryGetValue(copy, out var list))

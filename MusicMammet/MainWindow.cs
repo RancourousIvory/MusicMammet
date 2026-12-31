@@ -10,7 +10,7 @@ using RancourousIvory.Theme;
 namespace MusicMammet;
 
 /// <summary>/musicmammet window: a shopping list for the copies you hold, and every faded copy's learned status.</summary>
-public sealed class MainWindow : ThemedWindow
+public sealed class MainWindow : ThemedWindow, IDisposable
 {
     private static readonly Vector4 Green = MammetTheme.Good;
     private static readonly Vector4 Red = MammetTheme.Bad;
@@ -20,6 +20,7 @@ public sealed class MainWindow : ThemedWindow
     private readonly Plugin plugin;
     private readonly (uint Id, string Name)[] copies;
     private readonly Dictionary<uint, string> copyNames;
+    private readonly MissingTab missing;
     private bool onlyNotLearned;
     private string filter = "";
 
@@ -36,6 +37,7 @@ public sealed class MainWindow : ThemedWindow
     public MainWindow(Plugin plugin) : base("Music Mammet###MusicMammetMain")
     {
         this.plugin = plugin;
+        missing = new MissingTab(plugin);
         var items = Plugin.DataManager.GetExcelSheet<Item>();
         copies = plugin.Index.ByCopy.Keys.Select(id => (id, items.GetRow(id).Name.ExtractText())).OrderBy(c => c.Item2).ToArray();
         copyNames = copies.ToDictionary(c => c.Id, c => c.Name);
@@ -43,6 +45,8 @@ public sealed class MainWindow : ThemedWindow
         Size = new Vector2(700, 600);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
+
+    public void Dispose() => missing.Dispose();
 
     public override void OnOpen()
     {
@@ -55,6 +59,7 @@ public sealed class MainWindow : ThemedWindow
     {
         plan = null;
         holdings.Clear();
+        missing.Reset();
         scanAt = null;
     }
 
@@ -71,6 +76,7 @@ public sealed class MainWindow : ThemedWindow
             return;
         }
         plugin.Stock.Clear();
+        missing.Recount();
         plan = new Planner(plugin.Index, id => (holdings[id] = plugin.Stock.Get(id)).Total, Plugin.IsLearned);
         scannedAt = DateTime.Now;
         scanSource = plugin.Stock.Problem.Length > 0
@@ -97,6 +103,12 @@ public sealed class MainWindow : ThemedWindow
         if (ImGui.BeginTabItem("Shopping list"))
         {
             DrawShopping();
+            ImGui.EndTabItem();
+        }
+        if (ImGui.BeginTabItem("Rolls to buy"))
+        {
+            if (DrawScan() && plan != null)
+                missing.Draw(plan);
             ImGui.EndTabItem();
         }
         if (ImGui.BeginTabItem("Inks for every roll"))

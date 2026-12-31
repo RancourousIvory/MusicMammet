@@ -1,4 +1,4 @@
-// Usage: RollHarness [sqpack dir]  — exits 1 if any check fails.
+// Usage: RollHarness [sqpack dir]  â€” exits 1 if any check fails.
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -6,7 +6,7 @@ using MusicMammet;
 using Lumina;
 using Lumina.Excel.Sheets;
 
-var sqpack = args.Length > 0 ? args[0] : @"C:\Program Files (x86)\SquareEnix\FINAL FANTASY XIV - A Realm Reborn\game\sqpack";
+var sqpack = args.FirstOrDefault(a => !a.StartsWith("--")) ?? @"C:\Program Files (x86)\SquareEnix\FINAL FANTASY XIV - A Realm Reborn\game\sqpack";
 var gd = new GameData(sqpack);
 var items = gd.GetExcelSheet<Item>()!;
 var index = new RollIndex(gd.Excel);
@@ -91,6 +91,55 @@ Check(p7.EveryRoll.Single(m => m.Material.ItemId == aurum).Need == p6.EveryRoll.
       "learning Horde takes one Aurum Regis ink off the total");
 var rollRecipes = gd.GetExcelSheet<Recipe>()!.Where(r => r.ItemResult.RowId != 0 && r.ItemResult.IsValid && RollIndex.IsRoll(r.ItemResult.Value)).Select(r => r.ItemResult.RowId).Distinct().ToHashSet();
 Check(rollRecipes.SetEquals(allRolls.Select(r => r.ItemId)), $"every roll with a recipe ({rollRecipes.Count}) is counted");
+
+// Every roll in the game, and what the missing ones cost.
+var songs = gd.GetExcelSheet<Orchestrion>()!.Where(o => o.Name.ExtractText().Length > 0).Select(o => o.RowId).ToHashSet();
+Check(index.AllRolls.Count == songs.Count && index.AllRolls.Select(r => r.OrchestrionId).ToHashSet().SetEquals(songs),
+      $"one roll for each of the {songs.Count} songs; {index.AllRolls.Count(r => r.Sellable)} can be sold, {index.AllRolls.Count(r => r.VendorPrice > 0)} are sold by an NPC for gil");
+Check(allRolls.All(r => index.AllRolls.Any(a => a.ItemId == r.ItemId && a.OrchestrionId == r.OrchestrionId && a.Song == r.Song)), "every roll from a faded copy is among them");
+Check(index.AllRolls.All(r => r.Sellable != items.GetRow(r.ItemId).IsUntradable), "exactly the tradable ones can be sold");
+var worlds = Worlds.Build(gd.Excel);
+Check(worlds["Aether"].Contains("Siren") && worlds["Aether"].Count == 8, $"{worlds.Count} data centers; Aether: {string.Join(", ", worlds["Aether"])}");
+
+// A made-up reply: a dear stack with a low unit price, an item without listings, one it doesn't know, one left out.
+var fetched = DateTime.UtcNow;
+var reply = Market.Parse("""
+    {"items":{"1":{"lastUploadTime":9000,"listings":[
+        {"pricePerUnit":100,"quantity":20,"worldName":"Jenova","worldID":40,"tax":100},
+        {"pricePerUnit":900,"quantity":1,"worldName":"Siren","worldID":57,"tax":45}],"worldUploadTimes":{"40":9000,"57":5000}},
+      "2":{"lastUploadTime":0,"listings":[],"worldUploadTimes":{}}},"unresolvedItems":[3]}
+    """, "Aether", [1u, 2u, 3u, 4u], fetched);
+Check(reply.Count == 3 && reply[1].Cheapest == new Listing(900, 1, 45, "Siren", DateTimeOffset.FromUnixTimeMilliseconds(5000))
+      && reply[2].Cheapest == null && reply[3].Cheapest == null, $"cheapest way to get one roll, not the lowest unit price: {reply[1].Cheapest}");
+var homeReply = Market.Parse("""{"items":{"1":{"lastUploadTime":7000,"listings":[{"pricePerUnit":50,"quantity":1,"tax":2}]}},"unresolvedItems":[]}""", "Siren", [1u], fetched);
+Check(homeReply[1].Cheapest == new Listing(50, 1, 2, "Siren", DateTimeOffset.FromUnixTimeMilliseconds(7000)), "a single world's reply");
+
+// Made-up rolls: 1 for sale, 2 no listings, 3 can't be sold, 4 no price yet, 5 held, 6 learned.
+SongRoll Made(uint id, bool sellable = true) => new(id, id, $"Song {id}", sellable, 0);
+RollPrice At(long gil) => new(new Listing(gil, 1, gil / 20, "Siren", null), fetched);
+var dcPrices = new Dictionary<uint, RollPrice> { [1] = At(1000), [2] = new(null, fetched), [5] = At(5000), [6] = At(6000) };
+var homePrices = new Dictionary<uint, RollPrice> { [1] = At(2000), [5] = At(7000) };
+var m1 = new MissingRolls([Made(1), Made(2), Made(3, false), Made(4), Made(5), Made(6)], r => r.ItemId == 6, id => id == 5, id => id == 2,
+    dcPrices.GetValueOrDefault, homePrices.GetValueOrDefault);
+Check(m1.Rolls.Select(r => r.State).SequenceEqual(new[] { RollState.ForSale, RollState.NoListings, RollState.NotSellable, RollState.NoPriceYet, RollState.Held })
+      && m1.Rolls[1].CanCraft, $"states: {string.Join(", ", m1.Rolls.Select(r => $"{r.Roll.Song} {r.State}"))}");
+Check(m1.DataCenterTotal == new BuyTotal(1, 1000, 50) && m1.HomeTotal == new BuyTotal(1, 2000, 100),
+      $"totals leave out held, unsellable and unlisted rolls: {m1.DataCenterTotal}, {m1.HomeTotal}");
+
+if (args.Contains("--prices"))
+{
+    using var market = new Market();
+    var ids = index.AllRolls.Where(r => r.Sellable).Select(r => r.ItemId).ToList();
+    market.Refresh(["Aether", "Siren"], ids);
+    while (market.Running)
+        System.Threading.Thread.Sleep(100);
+    var m2 = new MissingRolls(index.AllRolls, _ => false, _ => false, _ => false, id => market.Get("Aether", id), id => market.Get("Siren", id));
+    Check(market.Problem == "" && m2.Rolls.All(r => r.State != RollState.NoPriceYet) && market.OldestFetch(["Aether", "Siren"], ids) != null, $"live prices for all {ids.Count} rolls {market.Problem}");
+    Check(m2.Rolls.All(r => r.Home?.Cheapest == null || r.Cheapest?.Cheapest?.Price <= r.Home.Cheapest.Price), "Siren is never cheaper than Aether's cheapest");
+    Console.WriteLine($"  Aether {m2.DataCenterTotal}, Siren {m2.HomeTotal}; {string.Join(", ", m2.Rolls.GroupBy(r => r.State).Select(g => $"{g.Count()} {g.Key}"))}");
+    foreach (var r in m2.Rolls.Where(r => r.State == RollState.ForSale).OrderByDescending(r => r.Cheapest!.Cheapest!.Price).Take(3))
+        Console.WriteLine($"  {r.Roll.Song}: {r.Cheapest!.Cheapest}");
+}
 
 // Settings from before the rename (made-up retainers).
 var oldNames = new Dictionary<ulong, string>();
