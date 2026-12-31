@@ -8,7 +8,7 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel.Sheets;
 
-namespace FadedCopyCheck;
+namespace MusicMammet;
 
 /// <summary>
 /// Appends the learned status to the ItemDetail tooltip. The string array and field indexes ItemDetail uses move between
@@ -110,7 +110,7 @@ public sealed unsafe class Tooltip : IDisposable
                     if (!warnedCraft)
                     {
                         warnedCraft = true;
-                        Plugin.Log.Error(e, "Faded Copy Check: could not add the recipe lines");
+                        Plugin.Log.Error(e, "Music Mammet: could not add the recipe lines");
                     }
                 }
             }
@@ -122,7 +122,7 @@ public sealed unsafe class Tooltip : IDisposable
             if (lastError == e.Message)
                 return; // this runs for every item hovered: log each problem once
             lastError = e.Message;
-            Plugin.Log.Error(e, "Faded Copy Check: could not add the tooltip line");
+            Plugin.Log.Error(e, "Music Mammet: could not add the tooltip line");
         }
     }
 
@@ -174,7 +174,7 @@ public sealed unsafe class Tooltip : IDisposable
                     plugin.Config.TooltipArray = a;
                     plugin.Config.Save();
                 }
-                Plugin.Log.Information($"Faded Copy Check: ItemDetail text is in string array {a} (name field {nameField}, description field {descField})");
+                Plugin.Log.Information($"Music Mammet: ItemDetail text is in string array {a} (name field {nameField}, description field {descField})");
                 return;
             }
         }
@@ -187,7 +187,7 @@ public sealed unsafe class Tooltip : IDisposable
         if (!warnedNotFound)
         {
             warnedNotFound = true;
-            Plugin.Log.Warning($"Faded Copy Check: {LastIssue}");
+            Plugin.Log.Warning($"Music Mammet: {LastIssue}");
         }
     }
 

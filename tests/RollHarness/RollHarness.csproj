@@ -7,8 +7,9 @@
     <DalamudLibPath>$(AppData)\XIVLauncher\addon\Hooks\dev\</DalamudLibPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\FadedCopyCheck\RollIndex.cs" />
-    <Compile Include="..\..\FadedCopyCheck\Planner.cs" />
+    <Compile Include="..\..\MusicMammet\RollIndex.cs" />
+    <Compile Include="..\..\MusicMammet\Planner.cs" />
+    <Compile Include="..\..\MusicMammet\OldSettings.cs" />
     <Reference Include="Lumina"><HintPath>$(DalamudLibPath)Lumina.dll</HintPath></Reference>
     <Reference Include="Lumina.Excel"><HintPath>$(DalamudLibPath)Lumina.Excel.dll</HintPath></Reference>
   </ItemGroup>

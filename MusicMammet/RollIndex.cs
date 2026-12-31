@@ -3,7 +3,7 @@ using System.Linq;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
 
-namespace FadedCopyCheck;
+namespace MusicMammet;
 
 /// <summary>An orchestrion roll a faded copy can be crafted into.</summary>
 /// <param name="ItemId">The roll's Item row.</param>

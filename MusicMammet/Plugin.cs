@@ -12,7 +12,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Excel.Sheets;
 
-namespace FadedCopyCheck;
+namespace MusicMammet;
 
 public sealed unsafe class Plugin : IDalamudPlugin
 {
@@ -26,7 +26,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
-    private const string Command = "/fadedcopy";
+    private const string Command = "/musicmammet";
+    /// <summary>The command from when this plugin was called Faded Copy Check.</summary>
+    private const string OldCommand = "/fadedcopy";
 
     public const string Learned = "Already Learned";
     public const string NotLearned = "Not Learned";
@@ -40,15 +42,15 @@ public sealed unsafe class Plugin : IDalamudPlugin
     public Stock Stock { get; }
     public Tooltip TooltipHook { get; }
 
-    private readonly WindowSystem windows = new("FadedCopyCheck");
+    private readonly WindowSystem windows = new("MusicMammet");
     private readonly MainWindow mainWindow;
 
     public Plugin()
     {
-        Config = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Config = Configuration.Load();
         Index = new RollIndex(DataManager.Excel);
         Stock = new Stock(Config);
-        Log.Information($"Faded Copy Check: {Index.ByCopy.Count} faded copies mapped to orchestrion rolls");
+        Log.Information($"Music Mammet: {Index.ByCopy.Count} faded copies mapped to orchestrion rolls");
 
         TooltipHook = new Tooltip(this);
         mainWindow = new MainWindow(this);
@@ -61,13 +63,15 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Open the faded copy list. \"/fadedcopy inv\" prints the copies in your inventory and saddlebags to chat.",
+            HelpMessage = "Open Music Mammet. \"/musicmammet inv\" prints the faded copies in your inventory and saddlebags to chat.",
         });
+        CommandManager.AddHandler(OldCommand, new CommandInfo(OnCommand) { HelpMessage = "Same as /musicmammet." });
     }
 
     public void Dispose()
     {
         CommandManager.RemoveHandler(Command);
+        CommandManager.RemoveHandler(OldCommand);
         PluginInterface.UiBuilder.Draw -= windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= OpenWindow;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenWindow;
@@ -201,7 +205,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         }
         if (!ClientState.IsLoggedIn)
         {
-            Chat.Print("Faded Copy Check: log in to check your copies.");
+            Chat.Print("Music Mammet: log in to check your copies.");
             return;
         }
         var items = DataManager.GetExcelSheet<Item>();
@@ -227,7 +231,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         if (found.Count == 0)
         {
-            Chat.Print("Faded Copy Check: no faded copies in your inventory or saddlebags.");
+            Chat.Print("Music Mammet: no faded copies in your inventory or saddlebags.");
             return;
         }
         foreach (var (id, qty) in found)

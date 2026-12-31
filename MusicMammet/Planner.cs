@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace FadedCopyCheck;
+namespace MusicMammet;
 
 /// <summary>A roll you can craft now from copies you hold.</summary>
 public sealed record PlannedCraft(Roll Roll, IReadOnlyList<uint> CopiesUsed);

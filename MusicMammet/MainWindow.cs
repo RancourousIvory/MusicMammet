@@ -7,9 +7,9 @@ using Dalamud.Interface.Windowing;
 using Lumina.Excel.Sheets;
 using RancourousIvory.Theme;
 
-namespace FadedCopyCheck;
+namespace MusicMammet;
 
-/// <summary>/fadedcopy window: a shopping list for the copies you hold, and every faded copy's learned status.</summary>
+/// <summary>/musicmammet window: a shopping list for the copies you hold, and every faded copy's learned status.</summary>
 public sealed class MainWindow : ThemedWindow
 {
     private static readonly Vector4 Green = MammetTheme.Good;
@@ -33,7 +33,7 @@ public sealed class MainWindow : ThemedWindow
     /// <summary>Bags, unlocks and Allagan Tools need a moment after login.</summary>
     private static readonly TimeSpan LoginWait = TimeSpan.FromSeconds(5);
 
-    public MainWindow(Plugin plugin) : base("Faded Copy Check###FadedCopyCheckMain")
+    public MainWindow(Plugin plugin) : base("Music Mammet###MusicMammetMain")
     {
         this.plugin = plugin;
         var items = Plugin.DataManager.GetExcelSheet<Item>();

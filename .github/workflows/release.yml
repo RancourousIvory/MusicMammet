@@ -34,11 +34,11 @@ jobs:
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
-          dotnet build FadedCopyCheck/FadedCopyCheck.csproj -c Release -p:Version=$version
+          dotnet build MusicMammet/MusicMammet.csproj -c Release -p:Version=$version
 
       - name: Add release notes
         shell: powershell
-        run: .github/release-notes.ps1 -Plugin FadedCopyCheck -Version ('${{ github.ref_name }}'.TrimStart('v'))
+        run: .github/release-notes.ps1 -Plugin MusicMammet -Version ('${{ github.ref_name }}'.TrimStart('v'))
 
       - name: Create release
         env:
@@ -46,7 +46,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = '${{ github.ref_name }}'
-          $zip = 'FadedCopyCheck/bin/Release/FadedCopyCheck/latest.zip'
+          $zip = 'MusicMammet/bin/Release/MusicMammet/latest.zip'
           # Running the job again for the same tag replaces the file instead of failing.
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { gh release upload $tag $zip --clobber }
@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = '${{ github.ref_name }}'
-          $manifest = Get-Content FadedCopyCheck/bin/Release/FadedCopyCheck/FadedCopyCheck.json -Raw | ConvertFrom-Json
+          $manifest = Get-Content MusicMammet/bin/Release/MusicMammet/MusicMammet.json -Raw | ConvertFrom-Json
           $url = "https://github.com/${{ github.repository }}/releases/download/$tag/latest.zip"
           $manifest | Add-Member DownloadLinkInstall $url -Force
           $manifest | Add-Member DownloadLinkUpdate $url -Force

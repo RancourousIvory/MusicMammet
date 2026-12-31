@@ -2,7 +2,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using FadedCopyCheck;
+using MusicMammet;
 using Lumina;
 using Lumina.Excel.Sheets;
 
@@ -77,6 +77,16 @@ Check(p4.Blocked.Count == 1 && p4.Blocked[0].Roll.Song == "Answers" && p4.Blocke
 var p5 = new Planner(index, id => h4.GetValueOrDefault(id), r => r.Song == "Thunderer");
 Check(p5.Blocked.Count == 1 && p5.Spare.Count == 0 && p5.Kept.Sum(k => k.Count) == 2,
       $"plan 5: copies for a waiting Answers are kept (kept {string.Join(", ", p5.Kept)}; spare {string.Join(", ", p5.Spare)})");
+
+// Settings from before the rename (made-up retainers).
+var oldNames = new Dictionary<ulong, string>();
+OldSettings.Read("""
+    {"$type":"FadedCopyCheck.Configuration, FadedCopyCheck","Version":1,"ShowCraft":false,"TooltipArray":31,
+     "RetainerNames":{"$type":"System.Collections.Generic.Dictionary`2[[System.UInt64],[System.String]]","123":"Alpha","456":"Beta-two"}}
+    """, out var oldShow, out var oldArray, oldNames);
+Check(oldShow == false && oldArray == 31 && oldNames.Count == 2 && oldNames[456] == "Beta-two", "Faded Copy Check settings are read");
+OldSettings.Read("{}", out oldShow, out oldArray, oldNames);
+Check(oldShow == null && oldArray == null, "an empty settings file changes nothing");
 
 Console.WriteLine();
 foreach (var (id, rolls) in index.ByCopy.Where(kv => kv.Value.Count > 1 || kv.Value[0].CopiesNeeded > 1).OrderBy(kv => kv.Key))

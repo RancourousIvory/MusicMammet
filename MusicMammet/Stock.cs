@@ -4,7 +4,7 @@ using System.Linq;
 using Dalamud.Plugin.Ipc.Exceptions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
-namespace FadedCopyCheck;
+namespace MusicMammet;
 
 /// <summary>How many of an item you have and where.</summary>
 /// <param name="Retainers">Retainer name and count, for retainers holding any.</param>
@@ -127,7 +127,7 @@ public sealed unsafe class Stock
     private void SetProblem(string problem, Exception? e = null)
     {
         if (Problem != problem)
-            Plugin.Log.Information($"Faded Copy Check: {problem}; counting bags only{(e == null ? "" : $" ({e.GetType().Name}: {e.Message})")}");
+            Plugin.Log.Information($"Music Mammet: {problem}; counting bags only{(e == null ? "" : $" ({e.GetType().Name}: {e.Message})")}");
         Problem = problem;
     }
 

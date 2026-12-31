@@ -1,4 +1,4 @@
-# Faded Copy Check
+# Music Mammet
 
 > [!NOTE]
 > **AI disclosure:** This plugin was created with the use of AI (Anthropic's Claude).
@@ -37,7 +37,7 @@ seen. Retainer names are remembered from the last time you used a summoning bell
 Allagan Tools only your bags (and the saddlebag once opened) are counted. Items a retainer has listed on the market
 board aren't counted.
 
-**Shopping list** (`/fadedcopy`, first tab): counts every faded copy you hold across bags, saddlebags and retainers,
+**Shopping list** (`/musicmammet`, first tab): counts every faded copy you hold across bags, saddlebags and retainers,
 works out which unlearned rolls they make, and totals what that takes: "N rolls to craft: you need X blank orchestrion
 rolls and Y inks", then a table of each blank roll grade and ink with need / have / short and where to get the rest.
 Below that: the rolls to craft (recipe level, missing master book), multi-copy rolls still waiting on copies, the
@@ -48,8 +48,8 @@ plans the first alphabetically, and a second copy plans the other. Crystals aren
 The list is counted when the window opens; press **Rescan** after moving items. It clears on logout, so it never shows
 another character's copies.
 
-`/fadedcopy` (or the plugin's Open / Settings buttons) opens the window; the second tab lists every faded copy and roll with its status;
-`/fadedcopy inv` prints the status of the copies in your inventory and saddlebags to chat.
+`/musicmammet` (or the old `/fadedcopy`, or the plugin's Open / Settings buttons) opens the window; the second tab lists every faded copy and roll with its status;
+`/musicmammet inv` prints the status of the copies in your inventory and saddlebags to chat.
 
 ## How it works
 
@@ -68,27 +68,29 @@ another character's copies.
 
 ## Language support
 
-English game clients only, for now. Want another language? [Open an issue](https://github.com/RancourousIvory/FadedCopyCheck/issues/new) and say which one you play in.
+English game clients only, for now. Want another language? [Open an issue](https://github.com/RancourousIvory/MusicMammet/issues/new) and say which one you play in.
 
 ## Install
 
-Faded Copy Check isn't in the official Dalamud plugin list. Add the [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) custom repository instead; it covers all my plugins, so skip to step 3 if you already have it:
+Music Mammet isn't in the official Dalamud plugin list. Add the [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) custom repository instead; it covers all my plugins, so skip to step 3 if you already have it:
 
 1. In game, type `/xlsettings` and open the **Experimental** tab.
 2. Under **Custom Plugin Repositories**, paste this URL into an empty row, click **+**, tick **Enabled**, and **Save**:
    ```
    https://raw.githubusercontent.com/RancourousIvory/MammetPlugins/main/repo.json
    ```
-3. Type `/xlplugins`, search for **Faded Copy Check** and install it. Updates arrive through the plugin installer like any other plugin.
+3. Type `/xlplugins`, search for **Music Mammet** and install it. Updates arrive through the plugin installer like any other plugin.
 
 Custom repositories aren't reviewed by the Dalamud team. Only add repositories you trust.
 
+**Coming from Faded Copy Check?** Music Mammet is the same plugin under a new name, but Dalamud sees it as a new one, so it doesn't update by itself. Uninstall Faded Copy Check, then install Music Mammet. Your settings and remembered retainer names come over the first time it starts, unless you deleted Faded Copy Check's settings.
+
 ## Building from source
 
-1. Build: `dotnet build -c Release` in the inner `FadedCopyCheck` folder (needs the .NET 10 SDK and XIVLauncher installed).
+1. Build: `dotnet build -c Release` in the inner `MusicMammet` folder (needs the .NET 10 SDK and XIVLauncher installed).
 2. In game: `/xlsettings` → **Experimental** → **Dev Plugin Locations** → add
-   the full path to `FadedCopyCheck\bin\Release\FadedCopyCheck.dll` in your clone → Save.
-3. `/xlplugins` → **Dev Tools** → **Installed Dev Plugins** → enable **Faded Copy Check**.
+   the full path to `MusicMammet\bin\Release\MusicMammet.dll` in your clone → Save.
+3. `/xlplugins` → **Dev Tools** → **Installed Dev Plugins** → enable **Music Mammet**.
 
 After a rebuild, disable and re-enable the plugin (or turn on auto-reload in the dev plugin list).
 
@@ -96,7 +98,7 @@ After a rebuild, disable and re-enable the plugin (or turn on auto-reload in the
 
 First add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) saying what changed for players. They see it in Dalamud's plugin installer, and a release without one fails.
 
-Push a version tag such as `v0.4.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
+Push a version tag such as `v0.5.0.0`. The Release workflow builds the plugin with that version, attaches `latest.zip` to a GitHub release, and updates `repo.json` on `main`. [Mammet Plugins](https://github.com/RancourousIvory/MammetPlugins) picks that file up within the hour.
 
 ## Testing
 
@@ -107,4 +109,4 @@ takes three copies, every recipe has one blank roll and one ink. All checks pass
 
 ## License
 
-Faded Copy Check is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Music Mammet is licensed under the [GNU Affero General Public License v3.0](LICENSE).
